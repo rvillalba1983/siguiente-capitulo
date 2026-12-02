@@ -276,7 +276,7 @@ const siteLine=s=>`${host(s.watch_tpl)}${s.season?` · Temporada ${s.season}`:""
 // Fuentes que se pueden buscar automáticamente por título.
 const FUENTES_BUSQUEDA=[
   {nombre:"AnimeFLV",host:"animeflv.ar",buscar:q=>`https://animeflv.ar/?s=${encodeURIComponent(q)}`,serieRe:/https?:\/\/animeflv\.ar\/anime\/([a-z0-9-]+)\/?/,episodioRe:(slug,txt)=>{const re=new RegExp(`/${slug}-episodio-(\\d+)-sub-espanol`,"g");let x=0,m;while((m=re.exec(txt)))x=Math.max(x,+m[1]);return x},template:slug=>`https://animeflv.ar/${slug}-episodio-{n}-sub-espanol/`,checkUrl:slug=>`https://animeflv.ar/anime/${slug}/`,alts:slug=>[`https://animeav1.com/media/${slug}/{n}`,`https://www4.animeflv.net/ver/${slug}-{n}`],jina:false},
-  {nombre:"SeriesKao",host:"serieskao.top",buscar:q=>`https://serieskao.top/?s=${encodeURIComponent(q)}`,serieRe:/https?:\/\/serieskao\.top\/serie\/([a-z0-9-]+)(?:#|$)/,episodioRe:(slug,txt)=>{const re=new RegExp(`#s\\d+-e(\\d+)`,"g");let x=0,m;while((m=re.exec(txt)))x=Math.max(x,+m[1]);return x},template:slug=>`https://serieskao.top/serie/${slug}#s1-e{n}`,checkUrl:slug=>`https://serieskao.top/serie/${slug}`,alts:()=>[],jina:true},
+  {nombre:"SeriesKao",host:"serieskao.top",buscar:q=>`https://serieskao.top/?s=${encodeURIComponent(q)}`,serieRe:/https?:\/\/serieskao\.top\/anime\/([a-z0-9-]+)(?:#|$)/,episodioRe:(slug,txt)=>{const re=new RegExp(`#s\\d+-e(\\d+)`,"g");let x=0,m;while((m=re.exec(txt)))x=Math.max(x,+m[1]);return x},template:slug=>`https://serieskao.top/anime/${slug}#s1-e{n}`,checkUrl:slug=>`https://serieskao.top/anime/${slug}`,alts:()=>[],jina:true},
   {nombre:"PoseidonHD",host:"poseidonhd2.co",buscar:q=>`https://www.poseidonhd2.co/search?q=${encodeURIComponent(q)}`,serieRe:/https?:\/\/www\.poseidonhd2\.co\/serie\/(\d+\/[a-z0-9-]+)/,episodioRe:(slug,txt)=>{const se=1;const re=new RegExp(`(?:seasons/${se}/episodes|temporada/${se}/episodio)/(\\d+)`,"g");let x=0,m;while((m=re.exec(txt)))x=Math.max(x,+m[1]);return x},template:slug=>`https://www.poseidonhd2.co/serie/${slug}/temporada/1/episodio/{n}`,checkUrl:slug=>`https://www.poseidonhd2.co/serie/${slug}`,alts:()=>[],jina:true},
 ];
 function watchBtns(s,nx,big){
@@ -465,9 +465,19 @@ function parseLink(u){
     else if(m=path.match(/^\/anime\/([a-z0-9-]+)\/?$/))slug=m[1];
     if(slug)return{site:"AnimeFLV",slug,n,watch_tpl:`https://animeflv.ar/${slug}-episodio-{n}-sub-espanol/`,alts:[`https://animeav1.com/media/${slug}/{n}`,`https://www4.animeflv.net/ver/${slug}-{n}`],check_url:`https://animeflv.ar/anime/${slug}/`};
   }
-  if(/serieskao\./.test(u.hostname)&&(m=path.match(/^\/serie\/([a-z0-9-]+)\/?$/))){
-    const h=u.hash.match(/s(\d+)-e(\d+)/),se=+(h?h[1]:1),n=+(h?h[2]:0);
-    return{site:"SeriesKao",season:se,slug:m[1],name:m[1],n,watch_tpl:`https://${u.hostname}/serie/${m[1]}#s${se}-e{n}`,alts:[],check_url:`https://${u.hostname}/serie/${m[1]}`};
+  if(/serieskao\./.test(u.hostname)){
+    const slugMatch = path.match(/^\/(?:anime|serie)\/([a-z0-9-]+)\/?$/);
+    if (slugMatch) {
+      const slug = slugMatch[1];
+      const h = u.hash.match(/s(\d+)-e(\d+)/);
+      const se = +(h ? h[1] : 1);
+      const n = +(h ? h[2] : 0);
+      const animePath = `/anime/${slug}`;
+      return{site:"SeriesKao",season:se,slug:slug,name:slug,n,
+        watch_tpl:`https://${u.hostname}${animePath}#s${se}-e{n}`,
+        alts:[],
+        check_url:`https://${u.hostname}${animePath}`};
+    }
   }
   if(/poseidonhd/.test(u.hostname)&&(m=path.match(/^\/serie\/(\d+)\/([a-z0-9-]+)(?:\/temporada\/(\d+)(?:\/episodio\/(\d+))?)?\/?$/))){
     const se=+(m[3]||1),n=+(m[4]||0);

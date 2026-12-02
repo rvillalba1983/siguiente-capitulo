@@ -90,10 +90,19 @@ function analizar(s: Pick<Serie, "check_url" | "cuevana" | "season" | "site">, h
     const re = new RegExp(`#s${se}-e(\\d+)`, "g");
     while ((m = re.exec(html))) max = Math.max(max, +m[1]);
   } else if (tipo === "jkanime") {
-    // JKAnime muestra solo el último capítulo: /slug/1180
+    // JKAnime carga los capítulos por AJAX; el HTML estático puede no tener
+    // enlaces. Señales disponibles:
+    //  - "Último episodio: /slug/N/" en series en emisión (ej. One Piece 1180)
+    //  - "Episodios: N" en la ficha de series finalizadas (ej. Sand Land 13)
     const slug = (s.check_url.match(/\/([a-z0-9-]+)\/?$/) || [])[1] || "";
     const re = new RegExp(`/${slug}/(\\d+)`, "g");
     while ((m = re.exec(html))) max = Math.max(max, +m[1]);
+    if (!max) {
+      const cnt =
+        html.match(/<span>Episodios:<\/span>\s*(\d+)/i) ||
+        html.match(/(\d+)\s*episodios?/i);
+      if (cnt) max = +cnt[1];
+    }
   } else if (tipo === "animegratis") {
     // AnimeGratis: /anime/slug/episodio-1180
     const slug = (s.check_url.match(/\/anime\/([^/]+)/) || [])[1] || "";
@@ -160,7 +169,7 @@ Deno.serve(async (req) => {
     const pruebas = [
       { check_url: "https://animeflv.ar/anime/one-piece/", cuevana: false, season: null, site: "AnimeFLV" },
       { check_url: "https://cuevana3w.pro/serie/overgeared/temporada-1", cuevana: true, season: 1, site: "Cuevana" },
-      { check_url: "https://serieskao.top/serie/la-emperatriz", cuevana: false, season: 1, site: "SeriesKao" },
+      { check_url: "https://serieskao.top/anime/la-emperatriz", cuevana: false, season: 1, site: "SeriesKao" },
       { check_url: "https://www.poseidonhd2.co/serie/94997/la-casa-del-dragon", cuevana: false, season: 1, site: "PoseidonHD" },
       { check_url: "https://jkanime.net/one-piece/", cuevana: false, season: null, site: "JKAnime" },
     ];
